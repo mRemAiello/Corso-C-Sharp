@@ -9,11 +9,11 @@ public class Veicolo2 : Veicolo, IVeicolo, ISellable, IBuyable
     public bool CanBeBought => true;
 
     public void Buy()
-    { 
+    {
     }
 
     public void Sell()
-    {   
+    {
     }
 
     public void Accelera(int velocita)

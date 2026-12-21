@@ -2,7 +2,7 @@ public class Veicolo
 {
     public string _marca = "";
     private string _modello = "";
-    private int _annoDiProduzione = 0;
+    protected int _annoDiProduzione = 0;
     private int _anzianita = 0;
     private int _numeroPorte = 0;
     private int _cilindrata = 0;
@@ -12,7 +12,7 @@ public class Veicolo
         _marca = marca;
         _modello = modello;
         _annoDiProduzione = anno;
-        _anzianita = 2025 - anno;
+        _anzianita = 2026 - anno;
 
         // Qualora ci sia ambiguità sui nomi, usa this
         // this.anno = anno;

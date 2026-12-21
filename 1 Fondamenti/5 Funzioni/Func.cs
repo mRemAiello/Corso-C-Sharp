@@ -11,6 +11,14 @@ public class Func
         Console.WriteLine(testo);
     }
 
+    // int valore = 20;
+    // Prova(ref valore);
+    // Console.WriteLine(valore);
+    public void Prova(ref int valore)
+    {
+        
+    }
+
     // Somma();
     // Somma(1);
     // Somma(1, 2);
@@ -30,10 +38,10 @@ public class Func
         return a + b;
     }
 
-    // numeri, i, somma
-    // media = 2, pippo = 2 
-    // if (TryGet("nome", out float nome))
-    // 
+    // numeri = [1, 2, 3]
+    // float? media = 0;
+    // if (TryMedia(numeri, out media))
+    // ...
     bool TryMedia(int[]? numeri, out float? media)
     {
         if (numeri == null || numeri.Length == 0)
@@ -61,7 +69,21 @@ public class Func
         return somma;
     }
 
-    float? Media(int[]? numeri, bool excludeNegative = true)
+    // 1, 2 -> 0.5
+    // 1, 0 -> null
+    float? Divisione(int a, int b)
+    {
+        if (b == 0)
+        {
+            return null;
+        }
+        return (float)a / b;
+    }
+
+    // int?[] -> [1, 2, 3, null]
+    // int[]? -> [1, 2, 3] o null
+    // int?[]? -> [1, 2, 3] o [1, 2, 3, null] o null
+    float? Media(int[] numeri, bool excludeNegative = true)
     {
         if (numeri == null || numeri.Length == 0)
         {
@@ -92,7 +114,7 @@ public class Func
         int[] eta = { 10, 20, 30 };
         float? risultato_media = Media(eta);
 
-        // 
+        //
         if (TryMedia(eta, out float? pippo))
         {
             Console.WriteLine("Media: " + pippo);

@@ -23,3 +23,24 @@ public abstract class Animale
 
 // Animale -> Verso(), Funzione()
 // Cane cane = new Cane();
+
+
+// Esempio con metodi di pagamento
+
+
+// INameable -> string GetName()
+// IPaymentMethod -> string GetName(), Pay(int amount)
+
+
+// abstract PaymentMethod : IPaymentMethod, INameable
+
+
+// GestorePagamenti -> PaymentMethod[] metodi
+// GetPaymentMethods() -> PaymentMethod[]
+// AddPaymentMethod(PaymentMethod metodo) -> void
+// RemovePaymentMethod(PaymentMethod metodo) -> void
+// ProcessPayment(PaymentMethod metodo, int amount) -> void
+
+
+// CreditCard : PaymentMethod -> GetName();
+// DebitCard : PaymentMethod -> GetName();

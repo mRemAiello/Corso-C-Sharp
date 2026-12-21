@@ -8,6 +8,7 @@ public class Automobile : Veicolo
     public Automobile(string marca, string modello, int anno, int numeroPorte) : base(marca, modello, anno)
     {
         _numeroPorte = numeroPorte;
+        _annoDiProduzione = anno;
     }
 
     // Automobile auto = new Automobile();

@@ -21,4 +21,10 @@ public static class Program
         Automobile automobile2 = new();
         Automobile automobile3 = new();
     }
+
+    public static void MostraInfo(Veicolo veicolo)
+    {
+        veicolo._marca = "Modificata";
+        veicolo.MostraInformazioni();
+    }
 }

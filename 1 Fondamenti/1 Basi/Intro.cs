@@ -3,11 +3,13 @@ public class Intro
     public void Execute()
     {
         // Dichiarazione
-        //int variabile = 0;
+        // int variabile;
+        
         // Inizializzazione
         // variabile = 10;
+        
         // Dichiarazione e inizializzazione
-        //int variabile2 = 20;
+        // int variabile2 = 20;
 
         // 0x000123834823 -> 40
         int etaDiMirko = 34;
@@ -36,7 +38,6 @@ public class Intro
         Console.WriteLine("Il valore di prova è " + prova);
         Console.WriteLine("Il valore di decimale è " + decimale);
 
-
         // Utilizzo di una variabile
         x = 10;
         int y = 6;
@@ -64,7 +65,7 @@ public class Intro
         string? nome = Console.ReadLine();
 
         // Differenze
-        Console.WriteLine("Ciao, mi chiamo " + nome + " e ho " + eta + " anni.");
+        Console.WriteLine("Ciao, mi chiamo " + nome + " e ho " + eta + " anni.");  
         Console.WriteLine($"Ciao, mi chiamo {nome} e ho {eta} anni.");
     }
 }

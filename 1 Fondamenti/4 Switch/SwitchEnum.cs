@@ -1,5 +1,13 @@
 public class SwitchEnum
 {
+    enum StatoPratica
+    {
+        InCorso = 0,
+        InAttesa = 3,
+        Completata = 1,
+        Annullata = 2
+    }
+
     enum Operazioni
     {
         Aggiunta = 0,
