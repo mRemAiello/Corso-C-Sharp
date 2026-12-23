@@ -1,129 +1,631 @@
-Classe Indirizzo
-    - string nomeVia
-    - string citta
-    - int numeroCivico
-    - int cap
+RETE BIBLIOTECARIA COMUNALE
+Progetto delle classi e dei contratti
+
+Convenzioni
+  Pseudocodice in stile C#. Le firme descrivono il comportamento atteso.
+  + pubblico    - privato    ~ interno al modulo    ? valore facoltativo
+  Le proprietà sono in sola lettura salvo indicazione { get; private set; }.
+  Le collezioni pubbliche espongono viste di sola lettura. I costruttori sono
+  omessi. Una classe concreta eredita tutti i metodi del contratto indicato.
+  DateTimeOffset identifica un istante, TimeSpan una durata. Gli orari di
+  apertura sono espressi nell'ora locale della sede.
+
+Scelte di dominio
+  La rete condivide il limite dei prestiti e una coda per ciascun materiale.
+  La prenotazione riguarda il titolo o l'edizione identificata da Materiale.Id.
+  Il prestito riguarda sempre una copia. L'accesso digitale è separato.
+  Bonus, tariffe, tolleranze, finestra di ritiro e durata degli accessi digitali
+  sono configurabili. La traccia non ne fissa i valori.
 
 
-Enum GiorniSettimana
-    - Valori Lunedì, Martedì, ecc
+01. INDIRIZZO
+==========================================================================
+
+Indirizzo  [oggetto valore immutabile]
+  Descrive la sede. Due indirizzi con gli stessi dati sono equivalenti.
+  + string NomeVia
+  + string Citta
+  + string NumeroCivico
+  + string CAP
+  Il testo conserva civici come 12/A e CAP con zeri iniziali.
 
 
-Classe OrarioApertura
-    - GiorniSettimana giorno
-    - int inizio
-    - int fine
+02. ORARI DI APERTURA
+==========================================================================
+
+FasciaOraria  [oggetto valore immutabile]
+  + TimeOnly Apertura
+  + TimeOnly Chiusura
+  + bool Contiene(TimeOnly ora)
+    Include l'apertura ed esclude la chiusura. Apertura precede Chiusura.
+
+OrariApertura
+  Compone il calendario settimanale di una biblioteca.
+  - Dictionary<DayOfWeek, List<FasciaOraria>> fasce
+  + void AggiungiFascia(DayOfWeek giorno, FasciaOraria fascia)
+    Accetta più intervalli nello stesso giorno e rifiuta sovrapposizioni.
+  + void RimuoviFascia(DayOfWeek giorno, FasciaOraria fascia)
+    Elimina solo l'intervallo indicato. Un giorno senza fasce è chiuso.
+  + bool IsAperta(DateTime dataOraLocale)
+    Verifica giorno della settimana e ora usando le fasce registrate.
 
 
-Classe Orari
-    - OrarioApertura lunedi, martedì, ecc
-    - void ImpostaOrario(Enum giorno, int apertura, int chiusura)
+03. COPIE FISICHE
+==========================================================================
+
+enum StatoCopia
+  Disponibile, InPrestito, Riservata, InTrasferimento, Danneggiata, Smarrita
+
+Copia
+  Identifica un singolo esemplare. Più copie condividono la stessa scheda.
+  + Guid Id
+  + MaterialeFisico Materiale
+  + Biblioteca BibliotecaAttuale { get; private set; }
+  + StatoCopia Stato { get; private set; }
+  + bool IsDisponibile()
+    Restituisce true soltanto per lo stato Disponibile.
+  ~ void Riserva()
+    Vincola una copia disponibile al ritiro di una prenotazione.
+  ~ void AssegnaPrestito(Prenotazione? ritiro)
+    Accetta una copia libera oppure quella riservata al ritiro indicato.
+  ~ void Libera()
+    Rende disponibile la copia restituita o svincolata da una prenotazione.
+  ~ void IniziaTrasferimento()
+    Accetta solo una copia disponibile. La sede resta quella di partenza.
+  ~ void CompletaTrasferimento(Biblioteca destinazione)
+    Registra la nuova sede e rende disponibile la copia all'arrivo.
+  ~ void AnnullaTrasferimento()
+    Ripristina la disponibilità nella sede di origine.
+  ~ void SegnalaProblema(StatoCopia problema)
+    Accetta solo Danneggiata o Smarrita e impedisce nuove assegnazioni.
+  ~ void RimettiInServizio()
+    Rende disponibile un esemplare riparato o ritrovato senza vincoli aperti.
 
 
-Classe GestoreBiblioteca
-    - Array di Biblioteca
-    - Biblioteca[] TrovaCopia(Materiale materiale)
-    - bool VerificaDisponibilita(Materiale materiale)
-    - void Trasferisci(Biblioteca b1, Biblioteca b2)
+04. MATERIALI E MODALITÀ DI FRUIZIONE
+==========================================================================
+
+enum ModalitaFruizione
+  PrestitoFisico, ConsultazioneInSede, AccessoDigitale
+
+ProfiloFruizione  [oggetto valore]
+  Raccoglie le condizioni di base comuni alle copie della stessa scheda.
+  + TimeSpan? DurataBase
+  + TimeSpan? DurataMassimaAssoluta
+  + int MaxProroghe
+  + decimal Cauzione
+  + decimal TariffaGiornalieraRitardo
+  Durate positive quando presenti, importi e limiti non negativi.
+  La consultazione in sede non richiede una durata di prestito.
+
+abstract Materiale
+  Scheda condivisa del catalogo. L'Id identifica la scheda anche senza ISBN.
+  + Guid Id
+  + string Titolo
+  + ModalitaFruizione Modalita
+  + ProfiloFruizione Profilo
+
+abstract MaterialeFisico : Materiale
+  Ammette copie inventariate e le modalità PrestitoFisico o ConsultazioneInSede.
+  Il tipo impedisce di associare una copia fisica a un libro digitale.
+
+LibroCartaceo : MaterialeFisico
+  + string Autore
+  + string ISBN
+  + int NumeroPagine
+  Durata base del prestito di 30 giorni.
+
+Rivista : MaterialeFisico
+  + int NumeroEdizione
+  + DateOnly DataPubblicazione
+  La scheda identifica un fascicolo. La modalità è configurabile per edizione.
+
+DVD : MaterialeFisico
+  + TimeSpan Durata
+  + int EtaMinima
+  Durata indica la lunghezza del film. Il prestito ha durata base di 7 giorni.
+
+LibroDigitale : Materiale
+  + string Autore
+  + string Formato
+  + long DimensioneBytes
+  Richiede AccessoDigitale e una durata base positiva. Non possiede copie.
 
 
-Classe Biblioteca
-    - string nome
-    - Indirizzo indirizzo
-    - Orari orari
-    - IMaterial[] materiali
-    - Prestito[] prestiti
-    - void ImpostaOrario(Enum giorno, int apertura, int chiusura)
+05. UTENTI, CATEGORIE E ABBONAMENTI
+==========================================================================
 
-Interfaccia IMaterial
-    - string titolo
-    - bool Prestabile
-    - int? GiorniPrestitoMassimi
+Utente
+  Conserva identità e recapiti anche in caso di cambio di categoria.
+  + Guid Id
+  + string Nome
+  + string Cognome
+  + string Email
+  + string? Telefono
+  + DateOnly DataRegistrazione
+  + DateOnly? DataNascita
+  + CategoriaUtente Categoria { get; private set; }
+  + Abbonamento? Abbonamento { get; private set; }
+  + PreferenzeNotifica Preferenze
+  + void CambiaCategoria(CategoriaUtente categoria)
+    Applica il nuovo profilo alle richieste successive.
+  + void AttivaAbbonamento(Abbonamento abbonamento)
+    Associa i benefici per l'intervallo previsto, senza sovrapporli.
 
-Abstract Classe Materiale : IMaterial
-    - string titolo
-    - abstract bool Prestabile
-    - abstract int? GiorniPrestitoMassimi
+CategoriaUtente
+  Profilo condiviso da più utenti. I limiti iniziali sono 3 per Standard,
+  5 per Studente universitario e 10 per Docente.
+  + string Nome
+  + int MaxPrestiti
+  + int GiorniTolleranza
+  + int ProrogheAggiuntive
+  + TimeSpan BonusDurata
 
-abstract Classe Libro : Materiale
-    - string autore
-    - abstract bool Prestabile
-    - abstract int? GiorniPrestitoMassimi
-
-Classe LibroCartaceo : Libro
-    - string ISBN
-    - int numeroPagine
-    - bool Prestabile => true
-    - int? GiorniPrestitoMassimi => 30
-
-Classe LibroDigitale : Libro
-    - string formato
-    - int dimensione
-    - bool Prestabile => false
-    - int? GiorniPrestitoMassimi => null
-
-Class Rivista : Materiale
-    - int numeroEdizione
-    - int dataPubblicazione
-    - bool Prestabile => false
-    - int? GiorniPrestitoMassimi => null
-
-Class DVD : Materiale
-    - float durata
-    - int etaMinima
-    - bool Prestabile => true
-    - int GiorniPrestitoMassimi => 7
-
-Interfaccia IPrestito
-    - int? NumeroPrestitiAttiviMassimi
-
-Abstract Class Utente
-    - string ID
-    - string nome
-    - string cognome
-    - string email
-    - int annoRegistrazione
-    - Notifica email, sms, interno
-
-Class UtenteStandard : Utente, IPrestito
-    - int? NumeroPrestitiAttiviMassimi => 3
-
-Class StudenteUniversitario : Utente, IPrestito
-    - int? NumeroPrestitiAttiviMassimi => 5
-
-Class Docente : Utente, IPrestito
-    - int? NumeroPrestitiAttiviMassimi => 10
-
-Enum StatoPrestito
-    - Attivo
-    - Restituito
-    - Scaduto
-
-Class Prestito
-    - Biblioteca biblioteca
-    - IMaterial materiale
-    - IPrestito utente
-    - int inizio
-    - int durata
-    - StatoPrestito stato
-
-Class Bibliotecario : Utente
-    - Bibliotecario(Biblioteca biblioteca)
-    - Prestito InserisciNuovoPrestito(IPrestito utente, IMaterial material)
-    - void Restituzione(Prestito prestito, IPrestito utente, IMaterial material)
-    - void ModificaCatalogo(string isbn, IMaterial material)
+Abbonamento
+  Aggiunge benefici temporanei a qualsiasi categoria.
+  + DateTimeOffset Inizio
+  + DateTimeOffset Scadenza
+  + int BonusPrestiti
+  + int BonusProroghe
+  + bool IsAttivo(DateTimeOffset adesso)
+    Vale dall'inizio incluso alla scadenza esclusa.
 
 
-Abstract Class Notifica
-    - bool Attiva
-    - void AttivaNotifica(bool stato)
-    - abstract void InviaNotifica(string messaggio)
+06. BIBLIOTECARIO E SERVIZI OPERATIVI
+==========================================================================
 
-Class NotificaEmail : Notifica
-    - void InviaNotifica(string messaggio)
+Bibliotecario
+  Ruolo di un utente presso una sede. La categoria personale resta indipendente.
+  + Utente Utente
+  + Biblioteca Biblioteca
+  + bool PuoGestire(Biblioteca sede)
+    Verifica l'abilitazione a operare nella sede indicata.
 
-Class NotificaSMS : Notifica
-    - void InviaNotifica(string messaggio)
+ServizioCatalogo
+  Verifica i permessi dell'operatore prima di ogni modifica.
+  - ReteBibliotecaria rete
+  + void AggiungiMateriale(Bibliotecario operatore, Materiale materiale)
+    Registra una scheda nella rete e la associa al catalogo della sede.
+  + void AggiungiCopia(Bibliotecario operatore, Copia copia)
+    Verifica sede, scheda e unicità del codice di inventario.
+  + void RimuoviCopia(Bibliotecario operatore, Copia copia)
+    Esclude dal catalogo una copia priva di vincoli, conservando lo storico.
+  + void ModificaMateriale(Bibliotecario operatore, Materiale datiAggiornati)
+    Aggiorna la scheda condivisa per Id, conservando i legami con le copie.
 
-Class NotificaInterna : Notifica
-    - void InviaNotifica(string messaggio)
+ServizioPrestiti
+  Coordina prestito, restituzione e proroga. Opera sui dati dell'intera rete.
+  - ReteBibliotecaria rete
+  - ValidatorePrestito validatore
+  - IPoliticaPrestito politica
+  - ServizioPrenotazioni prenotazioni
+  - ServizioPenalita penalita
+  - ServizioNotifiche notifiche
+  + Prestito RegistraPrestito(Bibliotecario operatore, Utente utente,
+                             Copia copia, Prenotazione? ritiro = null)
+    Verifica sede e autorizzazione. Costruisce il contesto, applica le regole
+    e calcola la scadenza. In caso di rifiuto comunica il motivo senza modifiche.
+    Se autorizzato, assegna la copia, registra il prestito e completa l'eventuale
+    ritiro. Una riserva vale solo per il titolare entro il termine previsto.
+  + void RegistraRestituzione(Bibliotecario operatore, Prestito prestito)
+    Ricava utente e copia dal prestito. Verifica i permessi, chiude il prestito,
+    valuta le penalità e libera la copia. Avvisa il servizio prenotazioni
+    se la copia torna disponibile.
+  + EsitoProroga RichiediProroga(Prestito prestito)
+    Applica la politica. Se approvata, aggiorna la scadenza. Comunica sempre
+    l'esito all'utente tramite ServizioNotifiche.
+
+
+07. PRESTITO
+==========================================================================
+
+enum StatoPrestito
+  Attivo, Restituito, Scaduto
+
+Prestito
+  Conserva il legame storico fra utente, esemplare e biblioteca di origine.
+  + Guid Id
+  + Utente Utente
+  + Copia Copia
+  + Biblioteca BibliotecaOrigine
+  + DateTimeOffset Inizio
+  + DateTimeOffset Scadenza { get; private set; }
+  + DateTimeOffset? DataRestituzione { get; private set; }
+  + int NumeroProroghe { get; private set; }
+  + StatoPrestito GetStato(DateTimeOffset adesso)
+    Se restituito prevale Restituito. Altrimenti, superata la scadenza,
+    restituisce Scaduto. In ogni altro caso restituisce Attivo.
+  + bool IsConcluso()
+    Verifica la presenza della data di restituzione.
+  ~ void Proroga(DateTimeOffset nuovaScadenza)
+    Richiede un prestito aperto e una scadenza successiva. Incrementa il conteggio.
+  ~ void Restituisci(DateTimeOffset data)
+    Registra una sola restituzione, mai anteriore all'inizio.
+  + int CalcolaGiorniRitardo(DateTimeOffset adesso)
+    Usa la restituzione se presente, altrimenti adesso. Conta solo il ritardo
+    positivo, arrotondato per eccesso a giorni. La tolleranza si applica dopo.
+
+
+08. REGOLE DI AMMISSIBILITÀ E POLITICA DI PRESTITO
+==========================================================================
+
+EsitoVerifica
+  + bool Consentito
+  + string? Motivazione
+  Un rifiuto contiene sempre una motivazione.
+
+EsitoProroga
+  + bool Approvata
+  + DateTimeOffset? NuovaScadenza
+  + string? Motivazione
+  Indica la nuova scadenza in caso di approvazione o il motivo del rifiuto.
+
+ContestoPrestito
+  Fotografia della richiesta usata da tutte le regole, senza modifiche ai dati.
+  + Utente Utente
+  + Copia Copia
+  + Prenotazione? Ritiro
+  + IReadOnlyCollection<Prestito> PrestitiAperti
+  + IReadOnlyCollection<Penalita> PenalitaAttive
+  + DateTimeOffset DataRichiesta
+  + int LimitePrestitiEffettivo
+  + decimal CauzioneVersata
+
+interface IRegolaPrestito
+  + EsitoVerifica Verifica(ContestoPrestito contesto)
+    Valuta un solo vincolo. Se il vincolo non si applica, consente di proseguire.
+
+RegolaDisponibilita : IRegolaPrestito
+  Ammette una copia disponibile o una riserva valida per copia e richiedente.
+
+RegolaLimitePrestiti : IRegolaPrestito
+  Conta tutti i prestiti aperti della rete, inclusi quelli scaduti.
+
+RegolaPrestitiScaduti : IRegolaPrestito
+  + TimeSpan SogliaBlocco
+  Rifiuta la richiesta se un ritardo aperto supera la soglia configurata.
+
+RegolaEtaMinima : IRegolaPrestito
+  Per DVD con restrizioni verifica gli anni compiuti. Se l'età richiesta
+  non è verificabile, nega il prestito e indica il dato mancante.
+
+RegolaPrestabilita : IRegolaPrestito
+  Accetta esclusivamente la modalità PrestitoFisico.
+
+RegolaSospensione : IRegolaPrestito
+  Rifiuta la richiesta in presenza di una sospensione attiva.
+
+RegolaCauzione : IRegolaPrestito
+  Verifica che il versamento copra l'importo richiesto dal profilo.
+
+ValidatorePrestito
+  - IReadOnlyCollection<IRegolaPrestito> regole
+  + EsitoVerifica Verifica(ContestoPrestito contesto)
+    Applica le regole registrate. Restituisce il primo rifiuto motivato
+    oppure il consenso quando tutte le verifiche hanno esito positivo.
+
+interface IPoliticaPrestito
+  + TimeSpan CalcolaDurata(Utente utente, Materiale materiale)
+    Determina la durata iniziale applicabile.
+  + int CalcolaLimitePrestiti(Utente utente, DateTimeOffset adesso)
+    Determina il limite complessivo alla data della richiesta.
+  + int CalcolaMaxProroghe(Utente utente, Materiale materiale,
+                          DateTimeOffset adesso)
+    Determina il numero totale di proroghe ammesse.
+  + EsitoProroga VerificaProroga(Prestito prestito, DateTimeOffset adesso)
+    Valuta lo stato, le proroghe già utilizzate e i limiti del materiale.
+
+PoliticaPrestitoStandard : IPoliticaPrestito
+  Somma durata base e bonus di categoria. Il limite di prestiti è quello
+  della categoria più il bonus dell'abbonamento attivo. Per le proroghe
+  somma il limite del profilo e i bonus di categoria e abbonamento attivo.
+  Un limite assoluto prevale su qualsiasi bonus
+  e si misura dall'inizio del prestito, comprese le proroghe.
+
+
+09. PRENOTAZIONI E CRITERI DI SELEZIONE
+==========================================================================
+
+enum StatoPrenotazione
+  InAttesa, ProntaPerRitiro, Completata, Annullata, Scaduta
+
+Prenotazione
+  Collega un utente a una scheda. La copia viene scelta solo quando si libera.
+  + Guid Id
+  + Utente Utente
+  + MaterialeFisico Materiale
+  + Copia? CopiaAssegnata { get; private set; }
+  + DateTimeOffset DataRichiesta
+  + DateTimeOffset? ScadenzaRitiro { get; private set; }
+  + StatoPrenotazione Stato { get; private set; }
+  + bool IsAttiva()
+    Comprende InAttesa e ProntaPerRitiro.
+  ~ void AssegnaCopia(Copia copia, DateTimeOffset scadenza)
+    Richiede InAttesa e una copia del materiale richiesto. Passa a ProntaPerRitiro.
+  ~ void Annulla()
+    Chiude una prenotazione ancora attiva.
+  ~ void Completa(DateTimeOffset adesso)
+    Richiede ProntaPerRitiro e un ritiro avvenuto prima della scadenza.
+  ~ void SegnaComeScaduta(DateTimeOffset adesso)
+    Chiude una prenotazione pronta quando il termine di ritiro è raggiunto.
+
+interface IPoliticaPrenotazioni
+  + Prenotazione? SelezionaProssima(IReadOnlyCollection<Prenotazione> coda,
+                                   DateTimeOffset adesso)
+    Sceglie fra le richieste InAttesa dello stesso materiale. Restituisce
+    null quando nessuno è in attesa.
+
+PoliticaFIFO : IPoliticaPrenotazioni
+  Ordina per DataRichiesta crescente, poi per Id a parità di istante.
+
+PoliticaPrioritaConAttesa : IPoliticaPrenotazioni
+  + TimeSpan SogliaAttesa
+  - Dictionary<Guid, HashSet<Guid>> utentiPrioritariPerMateriale
+  Prima serve in ordine cronologico chi ha raggiunto la soglia. Fra gli altri
+  favorisce gli utenti prioritari per quel materiale, poi la richiesta più antica.
+
+ServizioPrenotazioni
+  - ReteBibliotecaria rete
+  - IPoliticaPrenotazioni politica
+  - ServizioNotifiche notifiche
+  - TimeSpan finestraRitiro
+  - List<Prenotazione> richieste
+  + Prenotazione Prenota(Utente utente, MaterialeFisico materiale)
+    Accetta materiale prestabile con copie presenti e tutte occupate.
+    Rifiuta una seconda richiesta attiva dello stesso utente per la stessa scheda.
+  + void Annulla(Prenotazione prenotazione)
+    Annulla la richiesta. Se aveva una copia, la libera e la riassegna alla coda.
+  + void GestisciCopiaDisponibile(Copia copia)
+    Se la coda è vuota lascia libera la copia. Altrimenti la riserva al primo
+    utente selezionato, fissa il termine di ritiro e invia l'avviso.
+  + void GestisciScadenze(DateTimeOffset adesso)
+    Segna le richieste scadute, libera le rispettive copie e ripete la selezione.
+  + Prestito Ritira(Prenotazione prenotazione, Bibliotecario operatore,
+                    ServizioPrestiti prestiti)
+    Delega a RegistraPrestito passando titolare, copia e prenotazione.
+    Il servizio è un parametro dell'operazione per evitare due servizi
+    che debbano riceversi reciprocamente nel costruttore.
+
+
+10. NOTIFICHE E PREFERENZE
+==========================================================================
+
+enum TipoNotifica
+  PrestitoInScadenza, PrestitoScaduto, MaterialeDisponibile,
+  PrenotazioneInScadenza, ProrogaApprovata, ProrogaRifiutata
+
+Notifica
+  Messaggio indipendente dal canale di consegna.
+  + Guid Id
+  + TipoNotifica Tipo
+  + string Messaggio
+  + DateTimeOffset DataCreazione
+
+PreferenzeNotifica
+  Ogni utente possiede una propria selezione di canali.
+  - HashSet<string> canaliAbilitati
+  + void Abilita(string codiceCanale)
+    Aggiunge un codice registrato evitando duplicati.
+  + void Disabilita(string codiceCanale)
+    Rimuove il codice mantenendo almeno un canale attivo.
+  + bool IsAbilitato(string codiceCanale)
+    Verifica se l'utente ha scelto il canale.
+
+interface ICanaleNotifica
+  + string Codice
+  + void Invia(Utente destinatario, Notifica notifica)
+    Consegna il messaggio al destinatario tramite il canale identificato.
+
+CanaleEmail : ICanaleNotifica
+  Usa il codice "email" e l'indirizzo email dell'utente.
+
+CanaleSMS : ICanaleNotifica
+  Usa il codice "sms" e richiede un numero di telefono valido.
+
+CanaleInterno : ICanaleNotifica
+  Usa il codice "interno" e deposita l'avviso nell'area personale dell'utente.
+
+CanaleWhatsApp : ICanaleNotifica
+  Estensione facoltativa con codice "whatsapp". Richiede un recapito valido.
+
+ServizioNotifiche
+  - IReadOnlyCollection<ICanaleNotifica> canali
+  + void Invia(Utente utente, Notifica notifica)
+    Seleziona i canali registrati con codice univoco e abilitati dall'utente.
+    Tenta la consegna su ciascuno, segnalando eventuali recapiti mancanti.
+
+
+11. PENALITÀ E SOSPENSIONI
+==========================================================================
+
+abstract Penalita
+  Documenta una conseguenza del ritardo. Il titolare si ricava dal prestito.
+  + Guid Id
+  + Prestito Prestito
+  + DateTimeOffset DataAssegnazione
+  + string Motivazione
+  + abstract bool IsAttiva(DateTimeOffset adesso)
+    Indica se la penalità produce ancora effetti all'istante specificato.
+
+PenalitaEconomica : Penalita
+  + decimal Importo
+  + bool Pagata { get; private set; }
+  + void RegistraPagamento()
+    Chiude una penalità economica ancora aperta. IsAttiva vale fino al pagamento.
+
+Sospensione : Penalita
+  + DateTimeOffset Inizio
+  + DateTimeOffset Fine
+  IsAttiva vale dall'inizio incluso alla fine esclusa. Blocca nuovi prestiti.
+
+PenalitaPunti : Penalita
+  + int Punti
+  Rappresenta un accredito di punti valido dalla data di assegnazione.
+
+RegistroPunti
+  - Dictionary<Guid, List<PenalitaPunti>> movimentiPerUtente
+  + void Registra(PenalitaPunti penalita)
+    Registra una sola volta ciascun movimento per il titolare del prestito.
+  + int Totale(Utente utente, DateTimeOffset adesso)
+    Somma i movimenti attivi dell'utente.
+
+interface IPoliticaPenalita
+  + IReadOnlyCollection<Penalita> Calcola(Prestito prestito,
+                                         DateTimeOffset dataValutazione)
+    Calcola i giorni penalizzabili sottraendo la tolleranza della categoria
+    dai giorni di ritardo, con minimo zero. In assenza di giorni penalizzabili
+    restituisce una collezione vuota.
+
+PoliticaPenalitaEconomica : IPoliticaPenalita
+  Moltiplica i giorni penalizzabili per la tariffa giornaliera del materiale.
+  Genera una penalità economica solo per un importo positivo.
+
+PoliticaSospensione : IPoliticaPenalita
+  + TimeSpan DurataPerGiornoRitardo
+  Determina l'intervallo di sospensione in base ai giorni penalizzabili.
+
+PoliticaPenalitaPunti : IPoliticaPenalita
+  - RegistroPunti registro
+  + int PuntiPerGiorno
+  + int SogliaPunti
+  + TimeSpan DurataSospensione
+  Calcola i nuovi punti e confronta il totale precedente con quello previsto.
+  Genera anche una sospensione quando il totale passa da un valore minore
+  o uguale alla soglia a un valore superiore.
+
+ServizioPenalita
+  - IPoliticaPenalita politica
+  - RegistroPunti registro
+  - List<Penalita> storico
+  + void ApplicaPenalita(Prestito prestito, DateTimeOffset dataValutazione)
+    Alla restituzione applica la politica una sola volta per prestito.
+    Conserva gli esiti e inserisce gli eventuali movimenti nel registro.
+  + IReadOnlyCollection<Penalita> TrovaAttive(Utente utente,
+                                             DateTimeOffset adesso)
+    Seleziona dallo storico le penalità ancora efficaci per l'utente.
+  + bool IsSospeso(Utente utente, DateTimeOffset adesso)
+    Verifica la presenza di almeno una sospensione attiva.
+
+
+12. TRASFERIMENTI FRA SEDI
+==========================================================================
+
+enum StatoTrasferimento
+  Richiesto, InCorso, Completato, Annullato
+
+Trasferimento
+  Conserva origine e destinazione anche dopo successivi spostamenti della copia.
+  + Guid Id
+  + Copia Copia
+  + Biblioteca Origine
+  + Biblioteca Destinazione
+  + DateTimeOffset DataRichiesta
+  + DateTimeOffset? DataCompletamento { get; private set; }
+  + StatoTrasferimento Stato { get; private set; }
+  ~ void Avvia()
+    Passa da Richiesto a InCorso.
+  ~ void Completa(DateTimeOffset data)
+    Chiude uno spostamento in corso e registra l'istante di arrivo.
+  ~ void Annulla()
+    Chiude una richiesta pendente o uno spostamento rientrato in origine.
+
+ServizioTrasferimenti
+  - List<Trasferimento> storico
+  - ServizioPrenotazioni prenotazioni
+  + Trasferimento Richiedi(Copia copia, Biblioteca destinazione)
+    Ricava l'origine dalla copia. Verifica disponibilità, sedi distinte
+    e assenza di altre richieste aperte sulla copia. Registra la richiesta.
+  + void Avvia(Trasferimento trasferimento)
+    Ricontrolla sede e disponibilità. Avvia il viaggio e blocca la copia.
+  + void Completa(Trasferimento trasferimento)
+    All'arrivo sposta la copia tra i cataloghi, aggiorna la sede, chiude
+    il trasferimento e comunica la disponibilità al servizio prenotazioni.
+  + void Annulla(Trasferimento trasferimento)
+    Prima della partenza annulla solo la richiesta. Dopo la partenza richiede
+    il rientro fisico, ripristina la disponibilità e avvisa la coda.
+  + IReadOnlyCollection<Trasferimento> StoricoCopia(Guid copiaId)
+    Restituisce tutti i movimenti dell'esemplare in ordine cronologico.
+
+
+13. ACCESSI DIGITALI
+==========================================================================
+
+AccessoDigitale
+  Autorizzazione temporanea personale, senza assegnazione di una copia.
+  + Guid Id
+  + Utente Utente
+  + LibroDigitale Materiale
+  + DateTimeOffset Inizio
+  + DateTimeOffset Scadenza
+  + bool Revocato { get; private set; }
+  + bool IsValido(DateTimeOffset adesso)
+    Richiede un accesso non revocato, già iniziato e non ancora scaduto.
+  ~ void Revoca()
+    Interrompe l'accesso prima del termine previsto.
+
+ServizioAccessiDigitali
+  - List<AccessoDigitale> accessi
+  + AccessoDigitale ConcediAccesso(Utente utente, LibroDigitale materiale)
+    Verifica la modalità e determina la scadenza dalla durata del profilo.
+    Registra l'autorizzazione senza creare un prestito fisico.
+  + bool VerificaAccesso(Utente utente, LibroDigitale materiale)
+    Cerca un'autorizzazione valida per la coppia utente e risorsa.
+  + void RevocaAccesso(AccessoDigitale accesso)
+    Revoca l'autorizzazione conservandone lo storico.
+
+
+14. RETE BIBLIOTECARIA, SEDI E CATALOGHI
+==========================================================================
+
+ReteBibliotecaria
+  Aggrega le sedi e consente ricerche trasversali. Conserva una sola scheda
+  per identificativo e una registrazione centrale per ogni prestito.
+  - List<Biblioteca> biblioteche
+  - Dictionary<Guid, Materiale> schede
+  - List<Prestito> prestiti
+  + IReadOnlyCollection<Biblioteca> Biblioteche
+  + void AggiungiBiblioteca(Biblioteca biblioteca)
+    Aggiunge una sede con identificativo univoco.
+  + Biblioteca? TrovaBiblioteca(Guid id)
+    Restituisce la sede richiesta o null.
+  ~ void RegistraScheda(Materiale materiale)
+    Registra la scheda condivisa senza duplicare un Id esistente.
+  ~ void AggiornaScheda(Materiale datiAggiornati)
+    Modifica i dati descrittivi della scheda conservandone identità e tipo.
+  + IReadOnlyCollection<Copia> CercaCopie(MaterialeFisico materiale)
+    Raccoglie gli esemplari di tutte le sedi con posizione e stato.
+  + IReadOnlyCollection<Copia> CercaCopieDisponibili(MaterialeFisico materiale)
+    Seleziona le copie libere. L'idoneità al prestito viene verificata a parte.
+  ~ void RegistraPrestito(Prestito prestito)
+    Conserva il prestito nello storico centrale. Esclude un secondo prestito
+    aperto per la stessa copia.
+  + IReadOnlyCollection<Prestito> TrovaPrestitiAperti(Guid utenteId)
+    Restituisce i prestiti ancora da restituire in qualsiasi sede della rete.
+
+Biblioteca
+  Compone indirizzo, orari e catalogo locale. Le copie possono cambiare sede.
+  + Guid Id
+  + string Nome
+  + Indirizzo Indirizzo
+  + OrariApertura Orari
+  + Catalogo Catalogo
+  + bool IsAperta(DateTime dataOraLocale)
+    Delega la verifica al calendario della biblioteca.
+
+Catalogo
+  Associa alla sede le schede disponibili e gli esemplari inventariati.
+  Le risorse digitali sono schede condivise, prive di copie fisiche.
+  - Dictionary<Guid, Materiale> schedeLocali
+  - List<Copia> copie
+  ~ void AggiungiScheda(Materiale materiale)
+    Collega al catalogo la scheda centrale tramite Id, anche per i libri digitali.
+  ~ void AggiungiCopia(Copia copia)
+    Associa l'esemplare alla sede e collega la scheda se assente.
+  ~ void RimuoviCopia(Copia copia)
+    Rimuove il legame locale preservando identità della copia e storico.
+  + IReadOnlyCollection<Copia> CercaCopie(MaterialeFisico materiale)
+    Filtra le copie locali per identificativo della scheda.
+  + IReadOnlyCollection<Materiale> CercaPerTitolo(string titolo)
+    Cerca fra tutte le schede locali e restituisce un risultato per Id.
+  + IReadOnlyCollection<LibroDigitale> MaterialiDigitali
+    Espone la vista delle sole schede digitali presenti nel catalogo.
