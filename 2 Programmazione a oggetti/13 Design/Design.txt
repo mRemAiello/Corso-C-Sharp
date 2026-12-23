@@ -1,0 +1,129 @@
+Classe Indirizzo
+    - string nomeVia
+    - string citta
+    - int numeroCivico
+    - int cap
+
+
+Enum GiorniSettimana
+    - Valori Lunedì, Martedì, ecc
+
+
+Classe OrarioApertura
+    - GiorniSettimana giorno
+    - int inizio
+    - int fine
+
+
+Classe Orari
+    - OrarioApertura lunedi, martedì, ecc
+    - void ImpostaOrario(Enum giorno, int apertura, int chiusura)
+
+
+Classe GestoreBiblioteca
+    - Array di Biblioteca
+    - Biblioteca[] TrovaCopia(Materiale materiale)
+    - bool VerificaDisponibilita(Materiale materiale)
+    - void Trasferisci(Biblioteca b1, Biblioteca b2)
+
+
+Classe Biblioteca
+    - string nome
+    - Indirizzo indirizzo
+    - Orari orari
+    - IMaterial[] materiali
+    - Prestito[] prestiti
+    - void ImpostaOrario(Enum giorno, int apertura, int chiusura)
+
+Interfaccia IMaterial
+    - string titolo
+    - bool Prestabile
+    - int? GiorniPrestitoMassimi
+
+Abstract Classe Materiale : IMaterial
+    - string titolo
+    - abstract bool Prestabile
+    - abstract int? GiorniPrestitoMassimi
+
+abstract Classe Libro : Materiale
+    - string autore
+    - abstract bool Prestabile
+    - abstract int? GiorniPrestitoMassimi
+
+Classe LibroCartaceo : Libro
+    - string ISBN
+    - int numeroPagine
+    - bool Prestabile => true
+    - int? GiorniPrestitoMassimi => 30
+
+Classe LibroDigitale : Libro
+    - string formato
+    - int dimensione
+    - bool Prestabile => false
+    - int? GiorniPrestitoMassimi => null
+
+Class Rivista : Materiale
+    - int numeroEdizione
+    - int dataPubblicazione
+    - bool Prestabile => false
+    - int? GiorniPrestitoMassimi => null
+
+Class DVD : Materiale
+    - float durata
+    - int etaMinima
+    - bool Prestabile => true
+    - int GiorniPrestitoMassimi => 7
+
+Interfaccia IPrestito
+    - int? NumeroPrestitiAttiviMassimi
+
+Abstract Class Utente
+    - string ID
+    - string nome
+    - string cognome
+    - string email
+    - int annoRegistrazione
+    - Notifica email, sms, interno
+
+Class UtenteStandard : Utente, IPrestito
+    - int? NumeroPrestitiAttiviMassimi => 3
+
+Class StudenteUniversitario : Utente, IPrestito
+    - int? NumeroPrestitiAttiviMassimi => 5
+
+Class Docente : Utente, IPrestito
+    - int? NumeroPrestitiAttiviMassimi => 10
+
+Enum StatoPrestito
+    - Attivo
+    - Restituito
+    - Scaduto
+
+Class Prestito
+    - Biblioteca biblioteca
+    - IMaterial materiale
+    - IPrestito utente
+    - int inizio
+    - int durata
+    - StatoPrestito stato
+
+Class Bibliotecario : Utente
+    - Bibliotecario(Biblioteca biblioteca)
+    - Prestito InserisciNuovoPrestito(IPrestito utente, IMaterial material)
+    - void Restituzione(Prestito prestito, IPrestito utente, IMaterial material)
+    - void ModificaCatalogo(string isbn, IMaterial material)
+
+
+Abstract Class Notifica
+    - bool Attiva
+    - void AttivaNotifica(bool stato)
+    - abstract void InviaNotifica(string messaggio)
+
+Class NotificaEmail : Notifica
+    - void InviaNotifica(string messaggio)
+
+Class NotificaSMS : Notifica
+    - void InviaNotifica(string messaggio)
+
+Class NotificaInterna : Notifica
+    - void InviaNotifica(string messaggio)
